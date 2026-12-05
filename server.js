@@ -90,6 +90,56 @@ app.get("/api/admin/stats", requireAdmin, (req, res) => {
 app.get("/api/admin/orders", requireAdmin, (req, res) => {
     res.json(readData().orders);
 });
+
+// HOSTING SERVER REGISTRY (OWNER ONLY)
+const serversFile = path.join(__dirname, "servers.json");
+
+function readServers() {
+    if (!fs.existsSync(serversFile)) {
+        fs.writeFileSync(serversFile, JSON.stringify({ servers: [] }, null, 2));
+    }
+    return JSON.parse(fs.readFileSync(serversFile, "utf8"));
+}
+
+app.get("/api/admin/servers", requireAdmin, (req, res) => {
+    res.json(readServers().servers);
+});
+
+app.post("/api/admin/servers", requireAdmin, (req, res) => {
+    const { name, type, plan } = req.body;
+
+    const allowedTypes = ["Discord Bot", "Minecraft", "SA-MP/open.mp"];
+
+    if (
+        typeof name !== "string" || !name.trim() ||
+        typeof plan !== "string" || !plan.trim() ||
+        !allowedTypes.includes(type)
+    ) {
+        return res.status(400).json({
+            message: "Enter a server name, valid hosting type and plan."
+        });
+    }
+
+    const data = readServers();
+
+    const server = {
+        id: crypto.randomUUID(),
+        name: name.trim().slice(0, 60),
+        type,
+        plan: plan.trim().slice(0, 60),
+        status: "Registered",
+        createdAt: new Date().toISOString()
+    };
+
+    data.servers.push(server);
+    fs.writeFileSync(serversFile, JSON.stringify(data, null, 2));
+
+    res.status(201).json({
+        message: "Server registered successfully.",
+        server
+    });
+});
+
 // APPROVE OR REJECT CUSTOMER ORDERS
 app.post("/api/admin/orders/:id/status", requireAdmin, (req, res) => {
     const { status } = req.body;

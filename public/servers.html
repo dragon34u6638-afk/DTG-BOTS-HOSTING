@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DTG BOTS - Server Manager</title>
+<link rel="stylesheet" href="style.css">
+<style>
+body { padding: 20px; }
+.container { max-width: 850px; margin: auto; }
+.panel { padding: 20px; margin: 18px 0; border-radius: 12px; background: #211d35; }
+input, select, button { width: 100%; padding: 12px; margin: 8px 0; border-radius: 7px; }
+button { cursor: pointer; }
+.server { padding: 14px; margin: 10px 0; background: #302849; border-radius: 8px; }
+</style>
+</head>
+<body>
+<div class="container">
+<h1>DTG BOTS Server Manager</h1>
+<p>Owner server registry</p>
+
+<div class="panel">
+<h2>Register a hosting server</h2>
+<form id="serverForm">
+<input id="name" placeholder="Server name" maxlength="60" required>
+<select id="type" required>
+<option value="">Choose hosting type</option>
+<option>Discord Bot</option>
+<option>Minecraft</option>
+<option>SA-MP/open.mp</option>
+</select>
+<input id="plan" placeholder="Hosting plan" maxlength="60" required>
+<button type="submit">Register Server</button>
+</form>
+<p id="message"></p>
+</div>
+
+<div class="panel">
+<h2>Registered Servers</h2>
+<div id="servers">Loading...</div>
+<button onclick="loadServers()">Refresh Servers</button>
+</div>
+</div>
+
+<script>
+async function loadServers() {
+    const box = document.getElementById("servers");
+    try {
+        const response = await fetch("/api/admin/servers");
+        if (response.status === 401) {
+            location.href = "/admin-login.html";
+            return;
+        }
+        if (!response.ok) throw new Error("Could not load servers.");
+
+        const servers = await response.json();
+        box.replaceChildren();
+
+        if (!servers.length) {
+            box.textContent = "No servers registered yet.";
+            return;
+        }
+
+        servers.forEach(server => {
+            const card = document.createElement("div");
+            card.className = "server";
+
+            const title = document.createElement("h3");
+            title.textContent = server.name;
+
+            const details = document.createElement("p");
+            details.textContent = server.type + " | " + server.plan +
+                " | Status: " + server.status;
+
+            card.append(title, details);
+            box.append(card);
+        });
+    } catch (error) {
+        box.textContent = error.message;
+    }
+}
+
+document.getElementById("serverForm").addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const message = document.getElementById("message");
+    message.textContent = "Registering...";
+
+    try {
+        const response = await fetch("/api/admin/servers", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                name: document.getElementById("name").value,
+                type: document.getElementById("type").value,
+                plan: document.getElementById("plan").value
+            })
+        });
+
+        const result = await response.json();
+        message.textContent = result.message || "Request failed.";
+
+        if (response.ok) {
+            event.target.reset();
+            loadServers();
+        }
+    } catch {
+        message.textContent = "Could not connect to the website.";
+    }
+});
+
+loadServers();
+</script>
+</body>
+</html>
