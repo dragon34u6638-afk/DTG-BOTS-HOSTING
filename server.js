@@ -106,24 +106,43 @@ app.get("/api/admin/servers", requireAdmin, (req, res) => {
 });
 
 app.post("/api/admin/servers", requireAdmin, (req, res) => {
-    const { name, type, plan } = req.body;
+    const { name, type, plan, orderId } = req.body;
 
     const allowedTypes = ["Discord Bot", "Minecraft", "SA-MP/open.mp"];
 
     if (
         typeof name !== "string" || !name.trim() ||
         typeof plan !== "string" || !plan.trim() ||
-        !allowedTypes.includes(type)
+        !allowedTypes.includes(type) ||
+        typeof orderId !== "string" || !orderId.trim()
     ) {
         return res.status(400).json({
-            message: "Enter a server name, valid hosting type and plan."
+            message: "Enter server name, type, plan and approved customer order."
+        });
+    }
+
+    const order = readData().orders.find(item =>
+        item.id === orderId && item.status === "Approved" && item.userId
+    );
+
+    if (!order) {
+        return res.status(400).json({
+            message: "Approved customer order not found. Only orders from registered customers can be linked."
         });
     }
 
     const data = readServers();
 
+    if (data.servers.some(item => item.orderId === orderId)) {
+        return res.status(409).json({
+            message: "A server is already linked to this order."
+        });
+    }
+
     const server = {
         id: crypto.randomUUID(),
+        orderId: order.id,
+        userId: order.userId,
         name: name.trim().slice(0, 60),
         type,
         plan: plan.trim().slice(0, 60),
@@ -135,7 +154,7 @@ app.post("/api/admin/servers", requireAdmin, (req, res) => {
     fs.writeFileSync(serversFile, JSON.stringify(data, null, 2));
 
     res.status(201).json({
-        message: "Server registered successfully.",
+        message: "Server linked to customer successfully.",
         server
     });
 });

@@ -30,6 +30,9 @@ button { cursor: pointer; }
 <option>SA-MP/open.mp</option>
 </select>
 <input id="plan" placeholder="Hosting plan" maxlength="60" required>
+<select id="orderId" required>
+<option value="">Choose approved customer order</option>
+</select>
 <button type="submit">Register Server</button>
 </form>
 <p id="message"></p>
@@ -43,6 +46,31 @@ button { cursor: pointer; }
 </div>
 
 <script>
+
+async function loadApprovedOrders() {
+    const select = document.getElementById("orderId");
+    const response = await fetch("/api/admin/orders");
+    if (response.status === 401) {
+        location.href = "/admin-login.html";
+        return;
+    }
+    if (!response.ok) throw new Error("Could not load orders.");
+    const orders = await response.json();
+    select.replaceChildren();
+    const first = document.createElement("option");
+    first.value = "";
+    first.textContent = "Choose approved customer order";
+    select.append(first);
+
+    orders.filter(order => order.status === "Approved" && order.userId)
+    .forEach(order => {
+        const option = document.createElement("option");
+        option.value = order.id;
+        option.textContent = order.customer + " | " + order.service + " | " + order.plan;
+        select.append(option);
+    });
+}
+
 async function loadServers() {
     const box = document.getElementById("servers");
     try {
@@ -93,7 +121,8 @@ document.getElementById("serverForm").addEventListener("submit", async event => 
             body: JSON.stringify({
                 name: document.getElementById("name").value,
                 type: document.getElementById("type").value,
-                plan: document.getElementById("plan").value
+                plan: document.getElementById("plan").value,
+                orderId: document.getElementById("orderId").value
             })
         });
 
@@ -109,6 +138,7 @@ document.getElementById("serverForm").addEventListener("submit", async event => 
     }
 });
 
+loadApprovedOrders();
 loadServers();
 </script>
 </body>
