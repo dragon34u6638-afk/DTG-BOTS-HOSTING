@@ -271,6 +271,22 @@ app.get("/api/my-orders", requireLogin, (req, res) => {
     res.json(readData().orders.filter(order => order.userId === req.session.userId));
 });
 
+
+// CUSTOMER SERVER LIST
+app.get("/api/my-servers", requireLogin, (req, res) => {
+    const data = readServers();
+    const orders = readData().orders.filter(
+        order => order.userId === req.session.userId &&
+                 order.status === "Approved"
+    );
+
+    const servers = data.servers.filter(server =>
+        orders.some(order => order.id === server.orderId)
+    );
+
+    res.json(servers);
+});
+
 app.post("/api/logout", (req, res) => {
     req.session.destroy(() => res.json({ message: "Logged out." }));
 });

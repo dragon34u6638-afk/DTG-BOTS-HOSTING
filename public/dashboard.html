@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DTG BOTS - Dashboard</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site-header">
+    <h1>DTG BOTS HOSTING</h1>
+    <p>Customer Dashboard</p>
+</header>
+
+<main class="hero">
+    <h1>MY DASHBOARD</h1>
+    <h2>Welcome, <span id="username">Customer</span></h2>
+    <p id="email"></p>
+
+    <div class="cards">
+        <div class="card">
+            <h3>🤖 Discord Bot</h3>
+            <p>Manage your bot hosting orders.</p>
+        </div>
+
+        <div class="card">
+            <h3>⛏️ Minecraft SMP</h3>
+            <p>Manage your Minecraft hosting orders.</p>
+        </div>
+
+        <div class="card">
+            <h3>🎮 SA-MP / open.mp</h3>
+            <p>Manage your SA-MP hosting orders.</p>
+        </div>
+    </div>
+
+    <h2>MY HOSTING ORDERS</h2>
+    <div id="orders">
+        Loading orders...
+    </div>
+
+    <br>
+    <a class="btn" href="index.html">Home</a>
+    <button class="btn" onclick="logout()">Logout</button>
+</main>
+
+
+<div class="card">
+<h2>My Hosting Servers</h2>
+<div id="myServers">Loading servers...</div>
+</div>
+
+<script>
+async function loadDashboard() {
+    try {
+        const response = await fetch("/api/me");
+
+        if (response.status === 401) {
+            location.href = "login.html";
+            return;
+        }
+
+        const user = await response.json();
+        document.getElementById("username").textContent = user.username;
+        document.getElementById("email").textContent = user.email;
+
+        const orderResponse = await fetch("/api/my-orders");
+        const orders = await orderResponse.json();
+
+        const container = document.getElementById("orders");
+        container.innerHTML = "";
+
+        if (!orders.length) {
+            container.textContent = "No hosting orders yet.";
+            return;
+        }
+
+        orders.forEach(order => {
+            const card = document.createElement("div");
+            card.className = "card";
+
+            const title = document.createElement("h3");
+            title.textContent = order.service;
+
+            const plan = document.createElement("p");
+            plan.textContent = "Plan: " + order.plan;
+
+            const status = document.createElement("p");
+            status.textContent = "Status: " + order.status;
+
+            card.append(title, plan, status);
+            container.appendChild(card);
+        });
+    } catch (error) {
+        document.getElementById("orders").textContent =
+            "Could not load dashboard.";
+    }
+}
+
+async function logout() {
+    await fetch("/api/logout", { method: "POST" });
+    location.href = "login.html";
+}
+
+loadDashboard();
+
+async function loadMyServers() {
+    const box = document.getElementById("myServers");
+
+    try {
+        const response = await fetch("/api/my-servers");
+
+        if (response.status === 401) {
+            location.href = "/login.html";
+            return;
+        }
+
+        if (!response.ok) throw new Error("Could not load servers.");
+
+        const servers = await response.json();
+        box.replaceChildren();
+
+        if (!servers.length) {
+            box.textContent = "No approved hosting servers yet.";
+            return;
+        }
+
+        servers.forEach(server => {
+            const card = document.createElement("div");
+            card.className = "card";
+
+            const name = document.createElement("h3");
+            name.textContent = server.name;
+
+            const info = document.createElement("p");
+            info.textContent = server.type + " | " + server.plan +
+                " | " + server.status;
+
+            card.append(name, info);
+            box.append(card);
+        });
+    } catch (error) {
+        box.textContent = error.message;
+    }
+}
+
+loadMyServers();
+
+</script>
+
+</body>
+</html>
