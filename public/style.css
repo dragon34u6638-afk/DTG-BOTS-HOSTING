@@ -1,0 +1,264 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    background: #090910;
+    color: white;
+}
+
+header {
+    background: #11111c;
+    padding: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    border-bottom: 1px solid #35234a;
+}
+
+header h2 span,
+footer h3 {
+    color: #a855f7;
+}
+
+nav {
+    display: flex;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+nav a {
+    color: white;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+nav a:hover {
+    color: #c084fc;
+}
+
+.hero {
+    text-align: center;
+    padding: 110px 20px;
+    background: linear-gradient(135deg, #26113e, #090910);
+}
+
+.hero h1 {
+    font-size: clamp(30px, 7vw, 55px);
+    margin-bottom: 20px;
+}
+
+.hero span {
+    color: #c084fc;
+}
+
+.hero p {
+    color: #bbb;
+    margin: 12px;
+    line-height: 1.6;
+}
+
+.btn {
+    display: inline-block;
+    background: #9333ea;
+    color: white;
+    text-decoration: none;
+    padding: 14px 25px;
+    border-radius: 8px;
+    margin-top: 20px;
+}
+
+section {
+    padding: 70px 20px;
+    text-align: center;
+    scroll-margin-top: 20px;
+}
+
+section h2 {
+    margin-bottom: 30px;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 20px;
+    max-width: 1000px;
+    margin: auto;
+}
+
+.card {
+    background: #171724;
+    padding: 30px 20px;
+    border: 1px solid #39304b;
+    border-radius: 12px;
+    transition: 0.3s;
+}
+
+.card:hover {
+    border-color: #a855f7;
+    transform: translateY(-5px);
+}
+
+.card h3 {
+    color: #c084fc;
+    margin-bottom: 18px;
+}
+
+.card h2 {
+    color: #c084fc;
+    margin: 15px;
+}
+
+.card p {
+    color: #aaa;
+    margin: 12px 0;
+}
+
+.card a {
+    display: inline-block;
+    color: #c084fc;
+    text-decoration: none;
+    margin-top: 15px;
+}
+
+footer {
+    background: #11111c;
+    text-align: center;
+    padding: 30px 15px;
+    color: #999;
+    line-height: 2;
+}
+
+@media (max-width: 600px) {
+    header {
+        justify-content: center;
+        text-align: center;
+    }
+
+    nav {
+        justify-content: center;
+    }
+
+    .hero {
+        padding: 80px 15px;
+    }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

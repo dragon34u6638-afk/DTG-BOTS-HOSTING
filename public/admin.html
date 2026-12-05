@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DTG BOTS - Owner Dashboard</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090810;color:white;font-family:Arial,sans-serif}
+header{padding:22px;background:#171126;border-bottom:1px solid #7046a8}
+header h2{color:#d9a8ff;margin:0}
+.container{max-width:1100px;margin:25px auto;padding:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
+.card{background:#241934;border:1px solid #7950ad;border-radius:18px;padding:25px}
+.card h2{color:#d6a4ff;margin:0 0 12px}
+.number{font-size:34px;font-weight:bold}
+.section{margin-top:30px}
+.order{background:#1c1728;border:1px solid #67438e;border-radius:12px;padding:18px;margin:15px 0;overflow-wrap:anywhere}
+.order h3{color:#d6a4ff}
+button{background:#8749c9;color:white;border:0;border-radius:8px;padding:12px 18px;font-weight:bold}
+.status{color:#ffd477}
+small{color:#bbb}
+</style>
+</head>
+<body>
+<header class="site-header">
+    <h1>DTG BOTS HOSTING</h1>
+    <p>Premium Hosting Services</p>
+</header>
+<header>
+<h2>DTG BOTS | Owner Dashboard</h2>
+</header>
+
+<div class="container">
+<p>Manage your DTG BOTS hosting business.</p>
+
+<div class="grid">
+<div class="card"><h2>Total Customers</h2><div class="number" id="customers">0</div></div>
+<div class="card"><h2>Total Orders</h2><div class="number" id="orders">0</div></div>
+<div class="card"><h2>Pending Orders</h2><div class="number" id="pending">0</div></div>
+<div class="card"><h2>Hosting Plans</h2><div class="number">Free + Paid</div></div>
+</div>
+
+<div class="section">
+<h2>Customer Orders</h2>
+<div id="orderList">Loading orders...</div>
+</div>
+
+<p id="message"></p>
+<button onclick="logout()">Logout</button>
+</div>
+
+<script>
+async function loadDashboard(){
+ try{
+  const statsResponse=await fetch('/api/admin/stats');
+  if(!statsResponse.ok) throw new Error('Admin session expired. Please log in again.');
+
+  const stats=await statsResponse.json();
+  document.getElementById('customers').textContent=stats.customers ?? 0;
+  document.getElementById('orders').textContent=stats.orders ?? 0;
+  document.getElementById('pending').textContent=stats.pending ?? 0;
+
+  const response=await fetch('/api/admin/orders');
+  if(!response.ok) throw new Error('Could not load orders.');
+
+  const data=await response.json();
+  const list=document.getElementById('orderList');
+  list.innerHTML='';
+
+  if(!Array.isArray(data)||data.length===0){
+   list.textContent='No customer orders yet.';
+   return;
+  }
+
+  data.forEach(order=>{
+   const card=document.createElement('div');
+   card.className='order';
+
+   const title=document.createElement('h3');
+   title.textContent=order.service || 'Hosting Order';
+
+   const details=[
+    'Customer: '+(order.customer || 'Not provided'),
+    'Discord: '+(order.discord || 'Not provided'),
+    'Plan: '+(order.plan || 'Not provided'),
+    'Requirements: '+(order.requirements || 'None'),
+    'Status: '+(order.status || 'Pending')
+   ];
+
+   card.appendChild(title);
+   details.forEach(line=>{
+    const p=document.createElement('p');
+    p.textContent=line;
+    card.appendChild(p);
+   });
+    if (order.status === "Pending") {
+        const approve = document.createElement("button");
+        approve.textContent = "Approve";
+        approve.onclick = () => updateOrder(order.id, "Approved");
+        card.appendChild(approve);
+
+        const reject = document.createElement("button");
+        reject.textContent = "Reject";
+        reject.style.marginLeft = "10px";
+        reject.onclick = () => updateOrder(order.id, "Rejected");
+        card.appendChild(reject);
+    }  
+ list.appendChild(card);
+  });
+ }catch(error){
+  document.getElementById('message').textContent=error.message;
+  document.getElementById('orderList').textContent='Please check your admin login.';
+ }
+}
+async function updateOrder(id, status) {
+    try {
+        const response = await fetch('/api/admin/orders/' + encodeURIComponent(id) + '/status', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ status })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            alert(result.message || 'Update failed');
+            return;
+        }
+
+        alert(result.message);
+        loadDashboard();
+    } catch (error) {
+        alert('Could not update order.');
+    }
+}
+async function logout(){
+ await fetch('/api/admin/logout',{method:'POST'});
+ location.href='/admin-login.html';
+}
+
+loadDashboard();
+</script>
+</body>
+</html>

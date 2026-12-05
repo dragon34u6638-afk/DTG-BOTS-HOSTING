@@ -1,0 +1,59 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DTG BOTS - Register</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+<h2>DTG <span>BOTS</span></h2>
+<a href="index.html">Home</a>
+</header>
+
+<section>
+<h2>Create Account</h2>
+
+<form id="registerForm">
+<input id="username" placeholder="Username" required>
+<input id="discord" placeholder="Discord Username" required>
+<input type="email" id="email" placeholder="Email Address" required>
+<input type="password" id="password" placeholder="Password (8+ characters)" minlength="8" required>
+
+<button type="submit">Create Account</button>
+<p id="message"></p>
+</form>
+
+<p>Already registered? <a href="login.html">Login</a></p>
+</section>
+
+<script>
+document.getElementById("registerForm").addEventListener("submit", async e => {
+    e.preventDefault();
+
+    const response = await fetch("/api/register", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            username: document.getElementById("username").value,
+            discord: document.getElementById("discord").value,
+            email: document.getElementById("email").value,
+            password: document.getElementById("password").value
+        })
+    });
+
+    const result = await response.json();
+    document.getElementById("message").textContent = result.message;
+
+    if (response.ok) {
+        location.href = "login.html";
+    }
+});
+</script>
+
+</body>
+</html>
+
