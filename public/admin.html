@@ -41,8 +41,22 @@ small{color:#bbb}
 <div class="card"><h2>Hosting Plans</h2><div class="number">Free + Paid</div></div>
 </div>
 
+<div class="grid section">
+<div class="card"><h2>Discord Orders</h2><div class="number" id="discordCount">0</div></div>
+<div class="card"><h2>Minecraft Orders</h2><div class="number" id="minecraftCount">0</div></div>
+<div class="card"><h2>SA-MP Orders</h2><div class="number" id="sampCount">0</div></div>
+</div>
+
 <div class="section">
 <h2>Customer Orders</h2>
+
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin:15px 0">
+<button onclick="filterOrders('All')">All Orders</button>
+<button onclick="filterOrders('Discord')">Discord Bots</button>
+<button onclick="filterOrders('Minecraft')">Minecraft</button>
+<button onclick="filterOrders('SA-MP')">SA-MP</button>
+</div>
+
 <div id="orderList">Loading orders...</div>
 </div>
 
@@ -51,6 +65,66 @@ small{color:#bbb}
 </div>
 
 <script>
+
+let allOrders = [];
+let currentFilter = "All";
+
+function filterOrders(filter) {
+    currentFilter = filter;
+    renderOrders();
+}
+
+function renderOrders() {
+    const data = allOrders.filter(order =>
+        currentFilter === "All" ||
+        String(order.service || "").toLowerCase().includes(currentFilter.toLowerCase())
+    );
+
+    const list = document.getElementById("orderList");
+    list.innerHTML = "";
+
+    if (!data.length) {
+        list.textContent = "No orders in this category.";
+        return;
+    }
+
+    data.forEach(order => {
+        const card = document.createElement("div");
+        card.className = "order";
+
+        const title = document.createElement("h3");
+        title.textContent = order.service || "Hosting Order";
+        card.appendChild(title);
+
+        [
+            "Customer: " + (order.customer || "Not provided"),
+            "Discord: " + (order.discord || "Not provided"),
+            "Plan: " + (order.plan || "Not provided"),
+            "Requirements: " + (order.requirements || "None"),
+            "Status: " + (order.status || "Pending")
+        ].forEach(line => {
+            const p = document.createElement("p");
+            p.textContent = line;
+            card.appendChild(p);
+        });
+
+        if (order.status === "Pending") {
+            const approve = document.createElement("button");
+            approve.textContent = "Approve";
+            approve.onclick = () => updateOrder(order.id, "Approved");
+            card.appendChild(approve);
+
+            const reject = document.createElement("button");
+            reject.textContent = "Reject";
+            reject.style.marginLeft = "10px";
+            reject.onclick = () => updateOrder(order.id, "Rejected");
+            card.appendChild(reject);
+        }
+
+        list.appendChild(card);
+    });
+}
+
 async function loadDashboard(){
  try{
   const statsResponse=await fetch('/api/admin/stats');
@@ -64,50 +138,21 @@ async function loadDashboard(){
   const response=await fetch('/api/admin/orders');
   if(!response.ok) throw new Error('Could not load orders.');
 
-  const data=await response.json();
-  const list=document.getElementById('orderList');
-  list.innerHTML='';
 
-  if(!Array.isArray(data)||data.length===0){
-   list.textContent='No customer orders yet.';
-   return;
-  }
+  allOrders = await response.json();
+  if (!Array.isArray(allOrders)) allOrders = [];
 
-  data.forEach(order=>{
-   const card=document.createElement('div');
-   card.className='order';
+  document.getElementById("discordCount").textContent =
+    allOrders.filter(o => /discord|bot/i.test(o.service || "")).length;
 
-   const title=document.createElement('h3');
-   title.textContent=order.service || 'Hosting Order';
+  document.getElementById("minecraftCount").textContent =
+    allOrders.filter(o => /minecraft|smp/i.test(o.service || "")).length;
 
-   const details=[
-    'Customer: '+(order.customer || 'Not provided'),
-    'Discord: '+(order.discord || 'Not provided'),
-    'Plan: '+(order.plan || 'Not provided'),
-    'Requirements: '+(order.requirements || 'None'),
-    'Status: '+(order.status || 'Pending')
-   ];
+  document.getElementById("sampCount").textContent =
+    allOrders.filter(o => /sa-mp|samp|open.mp/i.test(o.service || "")).length;
 
-   card.appendChild(title);
-   details.forEach(line=>{
-    const p=document.createElement('p');
-    p.textContent=line;
-    card.appendChild(p);
-   });
-    if (order.status === "Pending") {
-        const approve = document.createElement("button");
-        approve.textContent = "Approve";
-        approve.onclick = () => updateOrder(order.id, "Approved");
-        card.appendChild(approve);
+  renderOrders();
 
-        const reject = document.createElement("button");
-        reject.textContent = "Reject";
-        reject.style.marginLeft = "10px";
-        reject.onclick = () => updateOrder(order.id, "Rejected");
-        card.appendChild(reject);
-    }  
- list.appendChild(card);
-  });
  }catch(error){
   document.getElementById('message').textContent=error.message;
   document.getElementById('orderList').textContent='Please check your admin login.';

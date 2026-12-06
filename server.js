@@ -263,7 +263,7 @@ app.get("/api/me", requireLogin, (req, res) => {
 });
 
 // HOSTING ORDER
-app.post("/api/orders", (req, res) => {
+app.post("/api/orders", requireLogin, (req, res) => {
     try {
         const { customer, discord, service, plan, requirements } = req.body;
 

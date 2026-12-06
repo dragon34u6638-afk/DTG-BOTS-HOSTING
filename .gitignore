@@ -3,3 +3,5 @@ node_modules/
 .session-secret
 data.json
 *.log
+
+servers.json

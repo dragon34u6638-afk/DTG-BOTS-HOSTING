@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DTG BOTS - Hosting Order</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.order-box {
+    max-width: 600px;
+    margin: 30px auto;
+    padding: 22px;
+    background: #211d35;
+    border-radius: 14px;
+}
+.order-box input,
+.order-box select,
+.order-box textarea {
+    width: 100%;
+    padding: 12px;
+    margin: 9px 0;
+    border-radius: 7px;
+}
+.order-box button {
+    width: 100%;
+    padding: 13px;
+    margin-top: 12px;
+}
+.note { color: #facc15; font-size: 13px; }
+</style>
+</head>
+<body>
+
+<header>
+<h2>DTG <span>BOTS</span></h2>
+<a href="index.html">Home</a>
+</header>
+
+<div class="order-box">
+<h1>Hosting Order</h1>
+<p>Choose your DTG BOTS hosting plan.</p>
+
+<form id="orderForm">
+
+<label>Your name</label>
+<input id="customer" placeholder="Customer name" required>
+
+<label>Discord username</label>
+<input id="discord" placeholder="Discord username">
+
+<label>Hosting service</label>
+<select id="service" required>
+<option value="">Choose service</option>
+<option value="Discord Bot">Discord Bot</option>
+<option value="Minecraft SMP">Minecraft SMP</option>
+<option value="SA-MP/open.mp">SA-MP/open.mp</option>
+</select>
+
+<label>Hosting plan</label>
+<select id="plan" required>
+<option value="">Choose plan</option>
+<option value="Free">Free - ₹0</option>
+<option value="Paid">Paid - Contact owner for price</option>
+</select>
+
+<label>Requirements</label>
+<textarea id="requirements" rows="4"
+placeholder="Tell us about your hosting requirements"></textarea>
+
+<p class="note">
+Free plans require approval and availability.
+Paid plans require owner confirmation and payment arrangements.
+</p>
+
+<button type="submit">Submit Hosting Order</button>
+<p id="message"></p>
+
+</form>
+</div>
+
+<script>
+document.getElementById("orderForm").addEventListener("submit", async e => {
+    e.preventDefault();
+
+    const message = document.getElementById("message");
+    message.textContent = "Submitting order...";
+
+    try {
+        const response = await fetch("/api/orders", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+                customer: document.getElementById("customer").value.trim(),
+                discord: document.getElementById("discord").value.trim(),
+                service: document.getElementById("service").value,
+                plan: document.getElementById("plan").value,
+                requirements: document.getElementById("requirements").value.trim()
+            })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) throw new Error(result.message || "Order failed.");
+
+        message.textContent = result.message;
+        document.getElementById("orderForm").reset();
+
+    } catch (error) {
+        message.textContent = error.message;
+    }
+});
+</script>
+
+</body>
+</html>
