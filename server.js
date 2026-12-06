@@ -466,7 +466,36 @@ app.get("/api/me", requireLogin, (req, res) => {
 });
 
 // CUSTOMER HOSTING ORDER
-app.post("/api/orders", requireLogin, (req, res) => {
+app.post("/api/orders", requireLogin, async (req, res) => {
+        if (process.env.ORDER_WEBHOOK_URL) {
+            try {
+                const response = await fetch(process.env.ORDER_WEBHOOK_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        allowed_mentions: { parse: [] },
+                        embeds: [{
+                            title: "🆕 New Customer Order",
+                            color: 3447003,
+                            fields: [
+                                { name: "Customer", value: String(customer).slice(0, 1024) },
+                                { name: "Discord", value: String(discord || "Not provided").slice(0, 1024) },
+                                { name: "Service", value: String(service).slice(0, 1024) },
+                                { name: "Plan", value: String(plan).slice(0, 1024) },
+                                { name: "Requirements", value: String(requirements || "None").slice(0, 1024) }
+                            ],
+                            timestamp: new Date().toISOString()
+                        }]
+                    })
+                });
+
+                if (!response.ok) {
+                    console.error("Discord notification failed:", response.status);
+                }
+            } catch (error) {
+                console.error("Discord webhook error:", error.message);
+            }
+        }
     try {
         const {
             customer,
