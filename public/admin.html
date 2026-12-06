@@ -60,6 +60,31 @@ small{color:#bbb}
 <div id="orderList">Loading orders...</div>
 </div>
 
+
+<h2>Hosting Server Manager</h2>
+<div class="card">
+<form id="serverForm">
+<input id="serverName" placeholder="Server name" required>
+<select id="serverType">
+<option>Discord Bot</option>
+<option>Minecraft</option>
+<option>SA-MP/open.mp</option>
+</select>
+<input id="serverPlan" placeholder="Hosting plan" required>
+<select id="serverOrder">
+<option value="">No customer link</option>
+</select>
+<button type="submit">Register / Link Server</button>
+</form>
+<p id="serverMessage"></p>
+</div>
+<div id="serverList">Loading servers...</div>
+<h2>Live Runner Control</h2>
+<div class="card">
+  <button type="button" id="refreshRunner">Refresh Status</button>
+  <p id="runnerMessage">Loading runner...</p>
+  <div id="runnerList"></div>
+</div>
 <p id="message"></p>
 <button onclick="logout()">Logout</button>
 </div>
@@ -176,11 +201,150 @@ async function updateOrder(id, status) {
         }
 
         alert(result.message);
-        loadDashboard();
+
+loadDashboard();
+
     } catch (error) {
         alert('Could not update order.');
     }
 }
+loadServerManager();
+
+async function loadServerManager() {
+ try {
+  const [a,b] = await Promise.all([
+   fetch('/api/admin/servers'),
+   fetch('/api/admin/orders')
+  ]);
+
+  if (!a.ok || !b.ok) throw Error('API error: ' + a.status + ' / ' + b.status);
+
+  const servers = await a.json();
+  const orders = await b.json();
+
+  if (!Array.isArray(servers) || !Array.isArray(orders)) {
+   throw Error('Unexpected API data format');
+  }
+
+  const select = document.getElementById('serverOrder');
+  select.innerHTML = '<option value="">No customer link</option>';
+
+  const eligible = orders.filter(o =>
+   String(o.status || '').toLowerCase() === 'approved' &&
+   o.userId &&
+   !servers.some(s => s.orderId === o.id)
+  );
+
+  eligible.forEach(o => {
+   const option = document.createElement('option');
+   option.value = o.id;
+   option.textContent = (o.customer || 'Customer') + ' - ' +
+    (o.service || 'Hosting') + ' (' + (o.plan || 'Plan') + ')';
+   select.appendChild(option);
+  });
+
+  const list = document.getElementById('serverList');
+  list.innerHTML = '';
+  if (!servers.length) list.textContent = 'No servers registered.';
+
+  servers.forEach(s => {
+   const card = document.createElement('div');
+   card.className = 'order';
+   card.textContent = s.name + ' | ' + s.type + ' | ' + s.plan + ' | ' + s.status;
+   list.appendChild(card);
+  });
+
+  document.getElementById('serverMessage').textContent =
+   eligible.length + ' approved customer order(s) available to link.';
+ } catch (error) {
+  document.getElementById('serverMessage').textContent =
+   'Server Manager error: ' + error.message;
+ }
+}
+
+document.getElementById('serverForm').addEventListener('submit', async e => {
+ e.preventDefault();
+ const r = await fetch('/api/admin/servers', {
+  method:'POST',
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({
+   name:document.getElementById('serverName').value,
+   type:document.getElementById('serverType').value,
+   plan:document.getElementById('serverPlan').value,
+   orderId:document.getElementById('serverOrder').value || null
+  })
+ });
+ const result = await r.json();
+ document.getElementById('serverMessage').textContent = result.message;
+ if (r.ok) {
+  e.target.reset();
+  await loadServerManager();
+ }
+});
+loadServerManager();
+
+
+async function loadRunnerServers() {
+ const message = document.getElementById('runnerMessage');
+ const list = document.getElementById('runnerList');
+ message.textContent = 'Checking runner...';
+ list.innerHTML = '';
+
+ try {
+  const response = await fetch('/api/admin/runner/servers');
+  const servers = await response.json();
+  if (!response.ok) throw Error(servers.message || 'Runner unavailable');
+  if (!Array.isArray(servers)) throw Error('Unexpected runner response');
+
+  message.textContent = servers.length + ' runner server(s) found.';
+
+  servers.forEach(server => {
+   const card = document.createElement('div');
+   card.className = 'order';
+
+   const title = document.createElement('p');
+   title.textContent = server.name + ' | Status: ' + server.status;
+   card.appendChild(title);
+
+   ['start', 'stop', 'restart'].forEach(action => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = action.toUpperCase();
+    button.addEventListener('click', () => runnerAction(server.id, action));
+    card.appendChild(button);
+   });
+
+   list.appendChild(card);
+  });
+ } catch (error) {
+  message.textContent = 'Runner error: ' + error.message;
+ }
+}
+
+async function runnerAction(id, action) {
+ const message = document.getElementById('runnerMessage');
+ message.textContent = action + ' request sent...';
+
+ try {
+  const response = await fetch('/api/admin/runner/servers/' +
+   encodeURIComponent(id) + '/action', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({action})
+   });
+  const result = await response.json();
+  if (!response.ok) throw Error(result.message || 'Action failed');
+  message.textContent = result.message || 'Runner action accepted.';
+  await loadRunnerServers();
+ } catch (error) {
+  message.textContent = 'Runner error: ' + error.message;
+ }
+}
+
+document.getElementById('refreshRunner')
+ .addEventListener('click', loadRunnerServers);
+loadRunnerServers();
+
 async function logout(){
  await fetch('/api/admin/logout',{method:'POST'});
  location.href='/admin-login.html';

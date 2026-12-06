@@ -10,21 +10,30 @@ const crypto = require("crypto");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
 const dataFile = path.join(__dirname, "data.json");
 const secretFile = path.join(__dirname, ".session-secret");
+const serversFile = path.join(__dirname, "servers.json");
 
-if (!process.env.ADMIN_USERNAME || !process.env.ADMIN_PASSWORD ||
+if (!process.env.ADMIN_USERNAME ||
+    !process.env.ADMIN_PASSWORD ||
     process.env.ADMIN_PASSWORD.includes("CHANGE_THIS")) {
     console.error("Set your admin username and password in .env");
     process.exit(1);
 }
 
 if (!fs.existsSync(dataFile)) {
-    fs.writeFileSync(dataFile, JSON.stringify({ users: [], orders: [] }, null, 2));
+    fs.writeFileSync(
+        dataFile,
+        JSON.stringify({ users: [], orders: [] }, null, 2)
+    );
 }
 
 if (!fs.existsSync(secretFile)) {
-    fs.writeFileSync(secretFile, crypto.randomBytes(32).toString("hex"));
+    fs.writeFileSync(
+        secretFile,
+        crypto.randomBytes(32).toString("hex")
+    );
 }
 
 function readData() {
@@ -42,19 +51,27 @@ app.use(session({
     secret: fs.readFileSync(secretFile, "utf8"),
     resave: false,
     saveUninitialized: false,
-    cookie: { httpOnly: true, sameSite: "lax", maxAge: 86400000 }
+    cookie: {
+        httpOnly: true,
+        sameSite: "lax",
+        maxAge: 86400000
+    }
 }));
 
 function requireAdmin(req, res, next) {
     if (req.session.isAdmin !== true) {
-        return res.status(401).json({ message: "Admin login required." });
+        return res.status(401).json({
+            message: "Admin login required."
+        });
     }
     next();
 }
 
 function requireLogin(req, res, next) {
     if (!req.session.userId) {
-        return res.status(401).json({ message: "Please login first." });
+        return res.status(401).json({
+            message: "Please login first."
+        });
     }
     next();
 }
@@ -64,40 +81,58 @@ app.post("/api/admin/login", async (req, res) => {
     const { username, password } = req.body;
 
     const validUsername = username === process.env.ADMIN_USERNAME;
-    const validPassword = typeof password === "string" &&
+    const validPassword =
+        typeof password === "string" &&
         password === process.env.ADMIN_PASSWORD;
 
     if (!validUsername || !validPassword) {
-        return res.status(401).json({ message: "Invalid admin login." });
+        return res.status(401).json({
+            message: "Invalid admin login."
+        });
     }
 
     req.session.regenerate(err => {
-        if (err) return res.status(500).json({ message: "Login failed." });
+        if (err) {
+            return res.status(500).json({
+                message: "Login failed."
+            });
+        }
+
         req.session.isAdmin = true;
-        res.json({ message: "Owner login successful." });
+
+        res.json({
+            message: "Owner login successful."
+        });
     });
 });
 
+// ADMIN STATS
 app.get("/api/admin/stats", requireAdmin, (req, res) => {
     const data = readData();
+
     res.json({
         customers: data.users.length,
         orders: data.orders.length,
-        pending: data.orders.filter(order => order.status === "Pending").length
+        pending: data.orders.filter(
+            order => order.status === "Pending"
+        ).length
     });
 });
 
+// ADMIN ORDERS
 app.get("/api/admin/orders", requireAdmin, (req, res) => {
     res.json(readData().orders);
 });
 
-// HOSTING SERVER REGISTRY (OWNER ONLY)
-const serversFile = path.join(__dirname, "servers.json");
-
+// HOSTING SERVER REGISTRY
 function readServers() {
     if (!fs.existsSync(serversFile)) {
-        fs.writeFileSync(serversFile, JSON.stringify({ servers: [] }, null, 2));
+        fs.writeFileSync(
+            serversFile,
+            JSON.stringify({ servers: [] }, null, 2)
+        );
     }
+
     return JSON.parse(fs.readFileSync(serversFile, "utf8"));
 }
 
@@ -105,13 +140,21 @@ app.get("/api/admin/servers", requireAdmin, (req, res) => {
     res.json(readServers().servers);
 });
 
+// REGISTER HOSTING SERVER
 app.post("/api/admin/servers", requireAdmin, (req, res) => {
     const { name, type, plan, orderId } = req.body;
-    const allowedTypes = ["Discord Bot", "Minecraft", "SA-MP/open.mp"];
+
+    const allowedTypes = [
+        "Discord Bot",
+        "Minecraft",
+        "SA-MP/open.mp"
+    ];
 
     if (
-        typeof name !== "string" || !name.trim() ||
-        typeof plan !== "string" || !plan.trim() ||
+        typeof name !== "string" ||
+        !name.trim() ||
+        typeof plan !== "string" ||
+        !plan.trim() ||
         !allowedTypes.includes(type)
     ) {
         return res.status(400).json({
@@ -134,7 +177,9 @@ app.post("/api/admin/servers", requireAdmin, (req, res) => {
             });
         }
 
-        if (readServers().servers.some(item => item.orderId === orderId)) {
+        if (readServers().servers.some(
+            item => item.orderId === orderId
+        )) {
             return res.status(409).json({
                 message: "A server is already linked to this order."
             });
@@ -155,7 +200,11 @@ app.post("/api/admin/servers", requireAdmin, (req, res) => {
     };
 
     data.servers.push(server);
-    fs.writeFileSync(serversFile, JSON.stringify(data, null, 2));
+
+    fs.writeFileSync(
+        serversFile,
+        JSON.stringify(data, null, 2)
+    );
 
     res.status(201).json({
         message: order
@@ -165,54 +214,172 @@ app.post("/api/admin/servers", requireAdmin, (req, res) => {
     });
 });
 
-// APPROVE OR REJECT CUSTOMER ORDERS
-app.post("/api/admin/orders/:id/status", requireAdmin, (req, res) => {
-    const { status } = req.body;
+// ======================================
+// DTG RUNNER CONNECTION
+// ======================================
 
-    if (!["Approved", "Rejected"].includes(status)) {
-        return res.status(400).json({
-            message: "Invalid order status."
-        });
+const RUNNER_URL =
+    process.env.RUNNER_URL || "http://127.0.0.1:4000";
+
+async function runnerRequest(endpoint, options = {}) {
+    if (
+        !process.env.RUNNER_SECRET ||
+        process.env.RUNNER_SECRET.length < 32
+    ) {
+        throw new Error("Runner authentication is not configured.");
     }
 
-    const data = readData();
-
-    const order = data.orders.find(
-        item => item.id === req.params.id
-    );
-
-    if (!order) {
-        return res.status(404).json({
-            message: "Order not found."
-        });
-    }
-
-    order.status = status;
-    saveData(data);
-
-    res.json({
-        message: "Order " + status.toLowerCase() + " successfully.",
-        order
+    const response = await fetch(RUNNER_URL + endpoint, {
+        ...options,
+        headers: {
+            "Authorization": "Bearer " + process.env.RUNNER_SECRET,
+            "Content-Type": "application/json",
+            ...(options.headers || {})
+        },
+        signal: AbortSignal.timeout(8000)
     });
-});
+
+    const result = await response.json();
+
+    if (!response.ok) {
+        throw new Error(
+            result.message || "Runner request failed."
+        );
+    }
+
+    return result;
+}
+
+// GET LIVE RUNNER SERVERS
+app.get(
+    "/api/admin/runner/servers",
+    requireAdmin,
+    async (req, res) => {
+        try {
+            const servers = await runnerRequest("/api/servers");
+            res.json(servers);
+        } catch (error) {
+            res.status(502).json({
+                message: error.message
+            });
+        }
+    }
+);
+
+// START / STOP / RESTART RUNNER SERVER
+app.post(
+    "/api/admin/runner/servers/:id/action",
+    requireAdmin,
+    async (req, res) => {
+        const allowedIds = [
+            "godfather-bot",
+            "demo-bot"
+        ];
+
+        const { action } = req.body;
+
+        if (!allowedIds.includes(req.params.id)) {
+            return res.status(400).json({
+                message: "Unknown runner server."
+            });
+        }
+
+        if (!["start", "stop", "restart"].includes(action)) {
+            return res.status(400).json({
+                message: "Invalid action."
+            });
+        }
+
+        try {
+            const result = await runnerRequest(
+                "/api/servers/" + req.params.id + "/action",
+                {
+                    method: "POST",
+                    body: JSON.stringify({ action })
+                }
+            );
+
+            res.json(result);
+        } catch (error) {
+            res.status(502).json({
+                message: error.message
+            });
+        }
+    }
+);
+
+// APPROVE OR REJECT CUSTOMER ORDERS
+app.post(
+    "/api/admin/orders/:id/status",
+    requireAdmin,
+    (req, res) => {
+        const { status } = req.body;
+
+        if (!["Approved", "Rejected"].includes(status)) {
+            return res.status(400).json({
+                message: "Invalid order status."
+            });
+        }
+
+        const data = readData();
+
+        const order = data.orders.find(
+            item => item.id === req.params.id
+        );
+
+        if (!order) {
+            return res.status(404).json({
+                message: "Order not found."
+            });
+        }
+
+        order.status = status;
+        saveData(data);
+
+        res.json({
+            message: "Order " + status.toLowerCase() + " successfully.",
+            order
+        });
+    }
+);
+
+// ADMIN LOGOUT
 app.post("/api/admin/logout", requireAdmin, (req, res) => {
-    req.session.destroy(() => res.json({ message: "Logged out." }));
+    req.session.destroy(() => {
+        res.json({ message: "Logged out." });
+    });
 });
 
 // CUSTOMER REGISTER
 app.post("/api/register", async (req, res) => {
     try {
-        const { username, discord, email, password } = req.body;
+        const {
+            username,
+            discord,
+            email,
+            password
+        } = req.body;
 
-        if (!username || !email || !password || password.length < 8) {
-            return res.status(400).json({ message: "Enter all required details. Password needs 8 characters." });
+        if (
+            !username ||
+            !email ||
+            typeof password !== "string" ||
+            password.length < 8
+        ) {
+            return res.status(400).json({
+                message: "Enter all required details. Password needs 8 characters."
+            });
         }
 
         const data = readData();
         const normalizedEmail = email.toLowerCase().trim();
 
-        if (data.users.some(user => user.email === normalizedEmail)) {
-            return res.status(409).json({ message: "Email already registered." });
+        if (data.users.some(
+            user => user.email === normalizedEmail
+        )) {
+            return res.status(409).json({
+                message: "Email already registered."
+            });
         }
 
         data.users.push({
@@ -224,10 +391,16 @@ app.post("/api/register", async (req, res) => {
         });
 
         saveData(data);
-        res.json({ message: "Registration successful. Please login." });
+
+        res.json({
+            message: "Registration successful. Please login."
+        });
     } catch (error) {
         console.error(error);
-        res.status(500).json({ message: "Registration failed." });
+
+        res.status(500).json({
+            message: "Registration failed."
+        });
     }
 });
 
@@ -238,43 +411,82 @@ app.post("/api/login", async (req, res) => {
         const data = readData();
 
         const user = data.users.find(
-            item => item.email === String(email || "").toLowerCase().trim()
+            item => item.email ===
+                String(email || "").toLowerCase().trim()
         );
 
-        if (!user || !(await bcrypt.compare(password || "", user.password))) {
-            return res.status(401).json({ message: "Invalid email or password." });
+        if (
+            !user ||
+            !(await bcrypt.compare(password || "", user.password))
+        ) {
+            return res.status(401).json({
+                message: "Invalid email or password."
+            });
         }
 
         req.session.regenerate(err => {
-            if (err) return res.status(500).json({ message: "Login failed." });
+            if (err) {
+                return res.status(500).json({
+                    message: "Login failed."
+                });
+            }
+
             req.session.userId = user.id;
-            res.json({ message: "Login successful." });
+
+            res.json({
+                message: "Login successful."
+            });
         });
     } catch (error) {
         console.error(error);
-        res.status(500).json({ message: "Login failed." });
+
+        res.status(500).json({
+            message: "Login failed."
+        });
     }
 });
 
+// CURRENT CUSTOMER
 app.get("/api/me", requireLogin, (req, res) => {
-    const user = readData().users.find(item => item.id === req.session.userId);
-    if (!user) return res.status(404).json({ message: "User not found." });
-    res.json({ username: user.username, discord: user.discord, email: user.email });
+    const user = readData().users.find(
+        item => item.id === req.session.userId
+    );
+
+    if (!user) {
+        return res.status(404).json({
+            message: "User not found."
+        });
+    }
+
+    res.json({
+        username: user.username,
+        discord: user.discord,
+        email: user.email
+    });
 });
 
-// HOSTING ORDER
+// CUSTOMER HOSTING ORDER
 app.post("/api/orders", requireLogin, (req, res) => {
     try {
-        const { customer, discord, service, plan, requirements } = req.body;
+        const {
+            customer,
+            discord,
+            service,
+            plan,
+            requirements
+        } = req.body;
 
         if (!customer || !service || !plan) {
-            return res.status(400).json({ message: "Enter name, service and plan." });
+            return res.status(400).json({
+                message: "Enter name, service and plan."
+            });
         }
 
         const data = readData();
+
         data.orders.push({
             id: crypto.randomUUID(),
-            userId: req.session.userId || null,
+            userId: req.session.userId,
             customer,
             discord: discord || "",
             service,
@@ -285,24 +497,36 @@ app.post("/api/orders", requireLogin, (req, res) => {
         });
 
         saveData(data);
-        res.json({ message: "Order submitted successfully!" });
+
+        res.json({
+            message: "Order submitted successfully!"
+        });
     } catch (error) {
         console.error(error);
-        res.status(500).json({ message: "Order failed." });
+
+        res.status(500).json({
+            message: "Order failed."
+        });
     }
 });
 
+// CUSTOMER ORDERS
 app.get("/api/my-orders", requireLogin, (req, res) => {
-    res.json(readData().orders.filter(order => order.userId === req.session.userId));
+    res.json(
+        readData().orders.filter(
+            order => order.userId === req.session.userId
+        )
+    );
 });
 
-
-// CUSTOMER SERVER LIST
+// CUSTOMER SERVERS
 app.get("/api/my-servers", requireLogin, (req, res) => {
     const data = readServers();
+
     const orders = readData().orders.filter(
-        order => order.userId === req.session.userId &&
-                 order.status === "Approved"
+        order =>
+            order.userId === req.session.userId &&
+            order.status === "Approved"
     );
 
     const servers = data.servers.filter(server =>
@@ -312,12 +536,19 @@ app.get("/api/my-servers", requireLogin, (req, res) => {
     res.json(servers);
 });
 
+// CUSTOMER LOGOUT
 app.post("/api/logout", (req, res) => {
-    req.session.destroy(() => res.json({ message: "Logged out." }));
+    req.session.destroy(() => {
+        res.json({ message: "Logged out." });
+    });
 });
 
+// WEBSITE STATUS
 app.get("/api/status", (req, res) => {
-    res.json({ status: "online", website: "DTG BOTS HOSTING" });
+    res.json({
+        status: "online",
+        website: "DTG BOTS HOSTING"
+    });
 });
 
 // PROTECT OWNER PAGE
@@ -325,16 +556,22 @@ app.get("/admin.html", (req, res) => {
     if (req.session.isAdmin !== true) {
         return res.redirect("/admin-login.html");
     }
-    res.sendFile(path.join(__dirname, "public", "admin.html"));
+
+    res.sendFile(
+        path.join(__dirname, "public", "admin.html")
+    );
 });
 
+// STATIC WEBSITE
 app.use(express.static(path.join(__dirname, "public")));
 
+// START WEBSITE
 app.listen(PORT, () => {
     console.log("==============================");
     console.log("DTG BOTS HOSTING");
     console.log("Website running on port " + PORT);
     console.log("Owner login system ready");
+    console.log("DTG Runner connection enabled");
     console.log("==============================");
 });
 
