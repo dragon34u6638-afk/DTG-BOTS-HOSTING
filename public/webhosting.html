@@ -2,76 +2,87 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Web Hosting | DTG BOTS</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#090914;color:#fff;font-family:Arial,sans-serif}
-header{text-align:center;padding:35px 15px;background:linear-gradient(135deg,#210b46,#090914)}
-header h1{color:#bd7aff;font-size:36px;margin:10px}
-header p{color:#ccc}
-main{max-width:1050px;margin:35px auto;padding:15px}
-h2{text-align:center;color:#c58aff}
-.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px;margin-top:25px}
-.card{background:#151527;border:1px solid #7136b8;border-radius:15px;padding:25px;text-align:center}
-.card h3{color:#c58aff;font-size:23px}
-.price{font-size:18px;font-weight:bold;margin:20px 0}
-ul{text-align:left;line-height:2;color:#ddd;padding-left:20px}
-button{background:#8b35d1;color:white;border:0;border-radius:8px;padding:12px 20px;font-weight:bold}
-.status{text-align:center;color:#c58aff;margin-top:30px}
-footer{text-align:center;padding:25px;color:#888}
+body{margin:0;background:#090914;color:white;font-family:Arial}
+header{text-align:center;padding:35px 15px;background:linear-gradient(135deg,#32105b,#090914)}
+h1{color:#c58aff}
+main{max-width:650px;margin:30px auto;padding:15px}
+.card{background:#17172a;padding:25px;border:1px solid #7136b8;border-radius:15px}
+label{display:block;margin-top:17px;color:#d8baff}
+input,select,textarea{width:100%;padding:13px;margin-top:8px;background:#090914;color:white;border:1px solid #7542a5;border-radius:7px}
+button{width:100%;padding:14px;margin-top:22px;background:#8b35d1;color:white;border:0;border-radius:8px;font-weight:bold;font-size:16px}
+button:disabled{opacity:.5}
+#message{margin-top:18px;text-align:center}
 a{color:#c58aff}
 </style>
 </head>
 <body>
 <header>
-<h1>DTG BOTS HOSTING</h1>
-<p>Reliable hosting solutions for your online projects.</p>
+<h1>🌐 DTG BOTS HOSTING</h1>
+<p>Choose your Web Hosting plan</p>
 </header>
 <main>
-<h2>🌐 Web Hosting Plans</h2>
-<p style="text-align:center;color:#bbb">Choose a plan for your website.</p>
-<div class="plans">
-<section class="card">
-<h3>Starter</h3>
-<div class="price">Pricing coming soon</div>
-<ul>
-<li>1 Website</li>
-<li>SSD Storage</li>
-<li>SSL Support</li>
-<li>Basic Control Panel</li>
-<li>Technical Support</li>
-</ul>
-<button disabled>Coming Soon</button>
-</section>
-<section class="card">
-<h3>Business</h3>
-<div class="price">Pricing coming soon</div>
-<ul>
-<li>Multiple Websites</li>
-<li>SSD Storage</li>
-<li>SSL Support</li>
-<li>Database Support</li>
-<li>Technical Support</li>
-</ul>
-<button disabled>Coming Soon</button>
-</section>
-<section class="card">
-<h3>Professional</h3>
-<div class="price">Pricing coming soon</div>
-<ul>
-<li>More Website Resources</li>
-<li>SSD Storage</li>
-<li>SSL Support</li>
-<li>Database Support</li>
-<li>Priority Support</li>
-</ul>
-<button disabled>Coming Soon</button>
-</section>
+<div class="card">
+<h2>🛒 Web Hosting Order</h2>
+<form id="orderForm">
+<label>Your Name</label>
+<input id="customer" required maxlength="60" placeholder="Enter your name">
+
+<label>Discord Username</label>
+<input id="discord" required maxlength="60" placeholder="Your Discord username">
+
+<label>Select Hosting Plan</label>
+<select id="plan" required>
+<option value="">Choose a plan</option>
+<option value="Starter">Starter</option>
+<option value="Business">Business</option>
+<option value="Professional">Professional</option>
+</select>
+
+<label>Website Requirements</label>
+<textarea id="requirements" rows="4" maxlength="1000" placeholder="Describe your website requirements"></textarea>
+
+<button id="submitBtn" type="submit">Submit Hosting Order</button>
+</form>
+<div id="message"></div>
+<p style="text-align:center"><a href="/dashboard.html">Customer Dashboard</a> | <a href="/">Home</a></p>
 </div>
-<p class="status">🚧 Web Hosting service is under development.</p>
-<p style="text-align:center"><a href="/">← Back to DTG BOTS HOSTING</a></p>
 </main>
-<footer>© DTG BOTS HOSTING</footer>
+<script>
+const form=document.getElementById("orderForm");
+const message=document.getElementById("message");
+const button=document.getElementById("submitBtn");
+
+form.addEventListener("submit",async function(e){
+ e.preventDefault();
+ button.disabled=true;
+ message.textContent="Submitting your order...";
+ try{
+  const response=await fetch("/api/orders",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   credentials:"same-origin",
+   body:JSON.stringify({
+    customer:document.getElementById("customer").value.trim(),
+    discord:document.getElementById("discord").value.trim(),
+    service:"Web Hosting",
+    plan:document.getElementById("plan").value,
+    requirements:document.getElementById("requirements").value.trim()
+   })
+  });
+  const data=await response.json();
+  if(!response.ok) throw new Error(data.message||"Order failed. Please log in and try again.");
+  message.textContent=data.message||"Order submitted successfully!";
+  form.reset();
+ }catch(error){
+  message.textContent=error.message;
+ }finally{
+  button.disabled=false;
+ }
+});
+</script>
 </body>
 </html>
