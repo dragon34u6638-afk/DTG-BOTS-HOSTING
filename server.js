@@ -589,4 +589,50 @@ app.listen(PORT, () => {
     console.log("DTG Runner connection enabled");
     console.log("==============================");
 });
+// DTG BOTS DISCORD BOT APPROVAL API
+app.post("/api/bot/orders/:id/status", (req, res) => {
+    const secret = process.env.BOT_API_SECRET;
+    const provided = req.get("x-dtg-bot-secret");
+
+    if (!secret || provided !== secret) {
+        return res.status(401).json({
+            message: "Unauthorized bot request."
+        });
+    }
+
+    const { status } = req.body;
+
+    if (!["Approved", "Rejected"].includes(status)) {
+        return res.status(400).json({
+            message: "Invalid order status."
+        });
+    }
+
+    const data = readData();
+
+    const order = data.orders.find(
+        item => item.id === req.params.id
+    );
+
+    if (!order) {
+        return res.status(404).json({
+            message: "Order not found."
+        });
+    }
+
+    if (order.status !== "Pending") {
+        return res.status(409).json({
+            message: "This order has already been processed."
+        });
+    }
+
+    order.status = status;
+    saveData(data);
+
+    return res.json({
+        message: "Order " + status.toLowerCase() + " successfully.",
+        order
+    });
+});
+
 

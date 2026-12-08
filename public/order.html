@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -5,111 +6,223 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DTG BOTS - Hosting Order</title>
 <link rel="stylesheet" href="style.css">
+
 <style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: #100d1c;
+    color: white;
+    font-family: Arial, sans-serif;
+}
+
+header {
+    padding: 18px 7%;
+    background: #211d35;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+header h2 { margin: 0; }
+header span { color: #a78bfa; }
+header a { color: white; text-decoration: none; }
+
 .order-box {
     max-width: 600px;
-    margin: 30px auto;
-    padding: 22px;
+    margin: 35px auto;
+    padding: 25px;
     background: #211d35;
+    border: 1px solid #44365f;
     border-radius: 14px;
 }
+
 .order-box input,
 .order-box select,
 .order-box textarea {
     width: 100%;
-    padding: 12px;
-    margin: 9px 0;
+    padding: 13px;
+    margin: 9px 0 17px;
     border-radius: 7px;
+    border: 1px solid #66518c;
+    background: #100d1c;
+    color: white;
 }
+
+.order-box label {
+    font-weight: bold;
+}
+
 .order-box button {
     width: 100%;
-    padding: 13px;
+    padding: 14px;
     margin-top: 12px;
+    border: none;
+    border-radius: 8px;
+    background: #8b5cf6;
+    color: white;
+    font-weight: bold;
+    font-size: 16px;
 }
-.note { color: #facc15; font-size: 13px; }
+
+.note {
+    color: #facc15;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+#message {
+    text-align: center;
+    line-height: 1.6;
+}
+
+@media(max-width:650px) {
+    .order-box {
+        margin: 20px 12px;
+    }
+}
 </style>
 </head>
+
 <body>
 
 <header>
-<h2>DTG <span>BOTS</span></h2>
-<a href="index.html">Home</a>
+    <h2>DTG <span>BOTS</span></h2>
+    <a href="index.html">Home</a>
 </header>
 
 <div class="order-box">
+
 <h1>Hosting Order</h1>
-<p>Choose your DTG BOTS hosting plan.</p>
+<p>Choose your preferred DTG BOTS hosting service.</p>
 
 <form id="orderForm">
 
-<label>Your name</label>
+<label>Your Name</label>
 <input id="customer" placeholder="Customer name" required>
 
-<label>Discord username</label>
-<input id="discord" placeholder="Discord username">
+<label>Discord Username</label>
+<input id="discord" placeholder="Your Discord username" required>
 
-<label>Hosting service</label>
+<label>Hosting Service</label>
 <select id="service" required>
-<option value="">Choose service</option>
-<option value="Discord Bot">Discord Bot</option>
-<option value="Minecraft SMP">Minecraft SMP</option>
-<option value="SA-MP/open.mp">SA-MP/open.mp</option>
+    <option value="">Choose service</option>
+    <option value="Discord Bot">Discord Bot Hosting</option>
+    <option value="Minecraft SMP">Minecraft SMP Hosting</option>
+    <option value="SA-MP/open.mp">SA-MP / open.mp Hosting</option>
+    <option value="MTA">MTA Hosting</option>
+    <option value="Web Hosting">Web Hosting</option>
 </select>
 
-<label>Hosting plan</label>
-<select id="plan" required>
-<option value="">Choose plan</option>
-<option value="Free">Free - ₹0</option>
-<option value="Paid">Paid - Contact owner for price</option>
+<label>Hosting Plan</label>
+<select id="plan" required disabled>
+    <option value="">Choose service first</option>
 </select>
 
 <label>Requirements</label>
-<textarea id="requirements" rows="4"
-placeholder="Tell us about your hosting requirements"></textarea>
+<textarea id="requirements" rows="5"
+placeholder="Describe your hosting requirements..."></textarea>
 
 <p class="note">
-Free plans require approval and availability.
-Paid plans require owner confirmation and payment arrangements.
+All orders require owner approval.
+Free plans depend on availability.
+Paid and custom plans require owner confirmation.
+Submitting an order does not guarantee activation.
 </p>
 
-<button type="submit">Submit Hosting Order</button>
+<button type="submit" id="submitBtn">
+Submit Hosting Order
+</button>
+
 <p id="message"></p>
 
 </form>
 </div>
 
 <script>
-document.getElementById("orderForm").addEventListener("submit", async e => {
+const service = document.getElementById("service");
+const plan = document.getElementById("plan");
+const form = document.getElementById("orderForm");
+const message = document.getElementById("message");
+const submitBtn = document.getElementById("submitBtn");
+
+const plans = {
+    "Discord Bot": [
+        ["Free", "Free - ₹0"],
+        ["Premium", "Premium - ₹99/month"]
+    ],
+    "Minecraft SMP": [
+        ["Free", "Free - ₹0"],
+        ["Premium", "Premium - ₹149/month"]
+    ],
+    "SA-MP/open.mp": [
+        ["Free", "Free - ₹0"],
+        ["Premium", "Premium - ₹199/month"]
+    ],
+    "MTA": [
+        ["Custom", "Custom - Contact owner"]
+    ],
+    "Web Hosting": [
+        ["Custom", "Custom - Contact owner"]
+    ]
+};
+
+service.addEventListener("change", () => {
+    plan.innerHTML = '<option value="">Choose plan</option>';
+
+    const selectedPlans = plans[service.value] || [];
+
+    selectedPlans.forEach(item => {
+        const option = document.createElement("option");
+        option.value = item[0];
+        option.textContent = item[1];
+        plan.appendChild(option);
+    });
+
+    plan.disabled = selectedPlans.length === 0;
+});
+
+form.addEventListener("submit", async e => {
     e.preventDefault();
 
-    const message = document.getElementById("message");
     message.textContent = "Submitting order...";
+    submitBtn.disabled = true;
 
     try {
         const response = await fetch("/api/orders", {
             method: "POST",
-            headers: {"Content-Type": "application/json"},
+            headers: {
+                "Content-Type": "application/json"
+            },
             body: JSON.stringify({
                 customer: document.getElementById("customer").value.trim(),
                 discord: document.getElementById("discord").value.trim(),
-                service: document.getElementById("service").value,
-                plan: document.getElementById("plan").value,
+                service: service.value,
+                plan: plan.value,
                 requirements: document.getElementById("requirements").value.trim()
             })
         });
 
         const result = await response.json();
 
-        if (!response.ok) throw new Error(result.message || "Order failed.");
+        if (!response.ok) {
+            throw new Error(result.message || "Order submission failed.");
+        }
 
-        message.textContent = result.message;
-        document.getElementById("orderForm").reset();
+        message.textContent = result.message || "Order submitted successfully! Await owner approval.";
+        form.reset();
+        plan.innerHTML = '<option value="">Choose service first</option>';
+        plan.disabled = true;
 
     } catch (error) {
         message.textContent = error.message;
+    } finally {
+        submitBtn.disabled = false;
     }
 });
 </script>
 
 </body>
 </html>
+

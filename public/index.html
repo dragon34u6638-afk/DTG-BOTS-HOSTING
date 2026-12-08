@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -28,13 +29,8 @@ header {
     background: #211d35;
 }
 
-header h2 {
-    margin: 0;
-}
-
-header span {
-    color: #a78bfa;
-}
+header h2 { margin: 0; }
+header span { color: #a78bfa; }
 
 nav {
     display: flex;
@@ -47,23 +43,24 @@ a {
     text-decoration: none;
 }
 
-nav a:hover {
-    color: #a78bfa;
-}
+nav a:hover { color: #a78bfa; }
 
 .hero {
     text-align: center;
-    padding: 85px 20px;
+    padding: 90px 20px;
     background: linear-gradient(135deg, #211d35, #493078);
 }
 
 .hero h1 {
-    font-size: 38px;
+    font-size: 42px;
+    margin-bottom: 10px;
 }
+
+.hero h2 { color: #c4b5fd; }
 
 .hero p {
     color: #ddd;
-    line-height: 1.7;
+    line-height: 1.9;
 }
 
 .btn {
@@ -80,6 +77,8 @@ section {
     text-align: center;
 }
 
+section > p { color: #bbb; }
+
 .cards {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -89,20 +88,18 @@ section {
 
 .card {
     background: #211d35;
-    padding: 25px 18px;
+    padding: 27px 18px;
     border: 1px solid #44365f;
     border-radius: 13px;
+    transition: 0.25s;
 }
 
-.card h3 {
-    color: #c4b5fd;
+.card:hover {
+    transform: translateY(-5px);
+    border-color: #a78bfa;
 }
 
-.price {
-    font-size: 27px;
-    font-weight: bold;
-    color: #a78bfa;
-}
+.card h3 { color: #c4b5fd; }
 
 .card p {
     color: #ccc;
@@ -117,9 +114,36 @@ section {
     margin-top: 12px;
 }
 
-.card a:hover,
-.btn:hover {
+.card a:hover, .btn:hover {
     background: #6d28d9;
+}
+
+.price {
+    font-size: 27px;
+    font-weight: bold;
+    color: #a78bfa;
+    margin: 15px 0;
+}
+
+.service-icon {
+    font-size: 38px;
+    margin-bottom: 12px;
+}
+
+.tag {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 20px;
+    background: #38275c;
+    color: #c4b5fd;
+    font-size: 12px;
+}
+
+.note {
+    color: #bbb;
+    font-size: 13px;
+    margin-top: 25px;
+    line-height: 1.7;
 }
 
 footer {
@@ -129,10 +153,19 @@ footer {
     color: #aaa;
 }
 
-.note {
-    color: #bbb;
-    font-size: 13px;
-    margin-top: 25px;
+@media(max-width: 600px) {
+    header {
+        justify-content: center;
+        text-align: center;
+    }
+
+    nav {
+        justify-content: center;
+    }
+
+    .hero h1 { font-size: 30px; }
+
+    section { padding: 40px 5%; }
 }
 </style>
 </head>
@@ -152,36 +185,67 @@ footer {
 </header>
 
 <div class="hero">
+    <span class="tag">MULTI-SERVICE HOSTING PLATFORM</span>
+
     <h1>DTG BOTS HOSTING</h1>
-    <h2>One Platform. Three Hosting Services.</h2>
+
+    <h2>One Platform. Five Hosting Services.</h2>
+
     <p>
         Discord Bot Hosting<br>
         Minecraft Java & Bedrock Hosting<br>
-        SA-MP / open.mp Hosting
+        SA-MP / open.mp Hosting<br>
+        MTA Game Server Hosting<br>
+        Web Hosting
     </p>
-    <a href="#plans" class="btn">Explore Hosting Plans</a>
+
+    <a href="#services" class="btn">Explore Our Services</a>
+    <a href="register.html" class="btn">Get Started</a>
 </div>
 
 <section id="services">
     <h2>OUR HOSTING SERVICES</h2>
+    <p>Everything you need, under one hosting platform.</p>
 
     <div class="cards">
 
         <div class="card">
+            <div class="service-icon">🤖</div>
             <h3>DISCORD BOT HOSTING</h3>
-            <p>Host your Discord bots and manage your projects.</p>
+            <p>Host Discord.js, Node.js and Python bots with easy management.</p>
+            <span class="tag">BOT HOSTING</span><br>
             <a href="#plans">View Plans</a>
         </div>
 
         <div class="card">
+            <div class="service-icon">⛏️</div>
             <h3>MINECRAFT SMP HOSTING</h3>
-            <p>Java and Bedrock multiplayer server hosting.</p>
+            <p>Java and Bedrock multiplayer servers for your community.</p>
+            <span class="tag">GAME HOSTING</span><br>
             <a href="#plans">View Plans</a>
         </div>
 
         <div class="card">
+            <div class="service-icon">🚔</div>
             <h3>SA-MP / OPEN.MP HOSTING</h3>
-            <p>Host your own roleplay and multiplayer servers.</p>
+            <p>Host your own GTA San Andreas roleplay and multiplayer servers.</p>
+            <span class="tag">GAME HOSTING</span><br>
+            <a href="#plans">View Plans</a>
+        </div>
+
+        <div class="card">
+            <div class="service-icon">🎮</div>
+            <h3>MTA HOSTING</h3>
+            <p>Run your own Multi Theft Auto servers and multiplayer communities.</p>
+            <span class="tag">GAME HOSTING</span><br>
+            <a href="#plans">View Plans</a>
+        </div>
+
+        <div class="card">
+            <div class="service-icon">🌐</div>
+            <h3>WEB HOSTING</h3>
+            <p>Host websites and web applications using supported technologies.</p>
+            <span class="tag">WEB HOSTING</span><br>
             <a href="#plans">View Plans</a>
         </div>
 
@@ -189,7 +253,7 @@ footer {
 </section>
 
 <section id="plans">
-    <h2>DTG BOTS HOSTING PLANS</h2>
+    <h2>HOSTING PLANS</h2>
     <p>Choose your preferred hosting service.</p>
 
     <div class="cards">
@@ -248,17 +312,37 @@ footer {
             <a href="order.html">Order Now</a>
         </div>
 
+        <div class="card">
+            <h3>MTA HOSTING</h3>
+            <div class="price">Custom</div>
+            <p>MTA Game Servers</p>
+            <p>Custom resource allocation</p>
+            <p>Subject to availability</p>
+            <a href="order.html">Request Hosting</a>
+        </div>
+
+        <div class="card">
+            <h3>WEB HOSTING</h3>
+            <div class="price">Custom</div>
+            <p>Website Hosting</p>
+            <p>Supported web applications</p>
+            <p>Custom resource allocation</p>
+            <a href="order.html">Request Hosting</a>
+        </div>
+
     </div>
 
     <p class="note">
         All plans require availability confirmation.
         Paid plans require owner confirmation.
+        Custom plans require owner approval.
     </p>
 </section>
 
 <section id="contact">
     <h2>CONTACT DTG BOTS</h2>
     <p>Need help? Join our Discord community.</p>
+
     <a class="btn"
        href="https://discord.gg/fAhCjqpdW"
        target="_blank"
@@ -269,9 +353,10 @@ footer {
 
 <footer>
     <h3>DTG BOTS HOSTING</h3>
-    <p>Discord Bots | Minecraft SMP | SA-MP</p>
+    <p>Discord Bots | Minecraft SMP | SA-MP | MTA | Web Hosting</p>
     <p>© 2026 DTG BOTS. All Rights Reserved.</p>
 </footer>
 
 </body>
 </html>
+
