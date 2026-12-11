@@ -636,3 +636,48 @@ app.post("/api/bot/orders/:id/status", (req, res) => {
 });
 
 
+
+
+// DTG BOTS DISCORD ORDER SUBMISSION API
+app.post("/api/bot/orders", (req, res) => {
+    const secret = process.env.BOT_API_SECRET;
+    const provided = req.get("x-dtg-bot-secret") ||
+        (req.get("authorization") || "").replace(/^Bearer\s+/i, "");
+
+    if (!secret || provided !== secret) {
+        return res.status(401).json({ message: "Unauthorized bot request." });
+    }
+
+    const { customer, discord, service, plan, requirements } = req.body;
+
+    if (
+        typeof customer !== "string" || !customer.trim() ||
+        typeof service !== "string" || !service.trim() ||
+        typeof plan !== "string" || !plan.trim()
+    ) {
+        return res.status(400).json({
+            message: "Customer, service and plan are required."
+        });
+    }
+
+    const data = readData();
+    const order = {
+        id: crypto.randomUUID(),
+        userId: null,
+        customer: customer.trim().slice(0, 100),
+        discord: String(discord || "").slice(0, 100),
+        service: service.trim().slice(0, 100),
+        plan: plan.trim().slice(0, 100),
+        requirements: String(requirements || "").slice(0, 2000),
+        status: "Pending",
+        createdAt: new Date().toISOString()
+    };
+
+    data.orders.push(order);
+    saveData(data);
+
+    res.status(201).json({
+        message: "Discord hosting order submitted successfully.",
+        order
+    });
+});
